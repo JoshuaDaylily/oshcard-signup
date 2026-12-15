@@ -141,7 +141,7 @@ async function processImage(file, wm) {
 /* ---------- 簽名板 ---------- */
 function openSign(done) {
   const o = document.createElement('div'); o.className = 'sigpad';
-  o.innerHTML = `<div class="top"><b>請在下方空白處用手指簽名</b><span>手機可以橫放，簽得比較大；轉向後需重新簽。</span></div><canvas></canvas><div class="bot"><button class="ghost" data-a="x">取消</button><button class="ghost" data-a="r">重簽</button><button class="primary" data-a="ok">確認簽名</button></div>`;
+  o.innerHTML = `<div class="top"><b>請在下方空白處用手指簽名</b><span>手機可以橫放，簽得比較大；轉向後需重新簽。簽完按下方「確認簽名」（電腦可按 Enter）。</span></div><canvas></canvas><div class="bot"><button class="ghost" data-a="x">取消</button><button class="ghost" data-a="r">重簽</button><button class="primary" data-a="ok">確認簽名</button></div>`;
   document.body.append(o); document.body.style.overflow = 'hidden';
   const cv = o.querySelector('canvas'); let ctx, drawn = false, last = null;
   const size = () => { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; ctx = cv.getContext('2d'); ctx.scale(d, d); ctx.lineWidth = 3.2; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#111'; drawn = false; };
@@ -150,7 +150,9 @@ function openSign(done) {
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); last = pt(e); ctx.beginPath(); ctx.arc(last[0], last[1], 1.4, 0, 7); ctx.fill(); drawn = true; });
   cv.addEventListener('pointermove', e => { if (!last) return; const p = pt(e); ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke(); last = p; });
   const up = () => { last = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  const close = () => { ro.disconnect(); o.remove(); document.body.style.overflow = ''; };
+  const key = e => { if (e.key === 'Enter') { e.preventDefault(); o.querySelector('[data-a=ok]').click(); } if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', key);
+  const close = () => { ro.disconnect(); document.removeEventListener('keydown', key); o.remove(); document.body.style.overflow = ''; };
   o.addEventListener('click', e => {
     const a = e.target.dataset.a; if (!a) return;
     if (a === 'x') close();
