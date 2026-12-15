@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>職安卡報名後台</title>
+<style>
+:root{--ink:#16191d;--sub:#4a5058;--line:#d9dde2;--bg:#f4f5f6;--accent:#f2b705;--red:#c4221b;--ok:#1d7a3e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
+header{background:var(--ink);color:#fff;border-bottom:4px solid var(--accent);padding:10px max(3vw,16px);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header b{font-size:17px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;color:#cfd4da;border:0;font:inherit;font-weight:700;padding:8px 14px;border-radius:8px;cursor:pointer}
+nav button.on{background:#fff;color:var(--ink)}
+header .sp{flex:1}
+header .out{background:transparent;color:#cfd4da;border:1px solid #555;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+main{max-width:1240px;margin:0 auto;padding:16px max(3vw,16px) 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px}
+.login{max-width:380px;margin:12vh auto}
+h1{font-size:21px;margin:0 0 12px}
+h2{font-size:17px;margin:0 0 10px}
+input,select,textarea{font:inherit;font-size:16px;padding:9px 11px;border:1.5px solid #b9bfc6;border-radius:8px;background:#fff;color:var(--ink);width:100%}
+input:focus,select:focus,textarea:focus{outline:3px solid #ffd54a;border-color:var(--ink)}
+button{font:inherit;font-weight:700;min-height:40px;padding:6px 14px;border-radius:8px;border:1.5px solid #b9bfc6;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+button.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.okb{background:var(--ok);color:#fff;border-color:var(--ok)}
+button.nob{color:var(--red);border-color:var(--red)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools input{width:220px}.tools select{width:auto}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.stats button{font-weight:600}
+.stats button.on{background:#fff8dc;border-color:var(--ink)}
+.stats b{margin-left:6px}
+.wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;white-space:nowrap}
+th{background:#f7f8f9;font-size:13px;color:var(--sub)}
+tr.row{cursor:pointer}tr.row:hover{background:#fffbea}
+td.ck,th.ck{width:36px}td.ck input,th.ck input{width:18px;height:18px}
+.tag{font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;background:#eef0f2;display:inline-block}
+.tag.ok{background:#e1f3e7;color:var(--ok)}.tag.no{background:#fde8e6;color:var(--red)}.tag.wait{background:#fff3cc;color:#7a5b00}
+.bar{position:sticky;bottom:0;background:var(--ink);color:#fff;padding:10px max(3vw,16px);display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:5}
+.bar button{border-color:#fff}
+.empty{padding:40px;text-align:center;color:var(--sub)}
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;justify-content:flex-end}
+.panel{background:#fff;width:min(620px,100%);height:100%;overflow:auto;padding:20px}
+.panel .x{float:right}
+dl.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 14px}
+dl.kv dt{color:var(--sub)}dl.kv dd{margin:0;font-weight:600;word-break:break-all}
+.imgs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.imgs figure{margin:0}.imgs figcaption{font-size:13px;color:var(--sub)}
+.imgs img,.imgs .ld{width:100%;border:1px solid var(--line);border-radius:8px;background:#f0f2f4;min-height:80px;display:block}
+.imgs .ld{display:grid;place-items:center;color:var(--sub);font-size:13px;aspect-ratio:1.6}
+.act{border-top:1px solid var(--line);padding-top:14px;margin-top:14px;display:grid;gap:10px}
+.act .r{display:flex;gap:8px;flex-wrap:wrap}
+.cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px 16px}
+.cfg label span{display:block;font-weight:700;margin-bottom:4px}
+.note{background:#fff8dc;border:1px solid #e7c95a;border-radius:8px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;z-index:40;font-weight:600}
+.spin{padding:50px;text-align:center;color:var(--sub)}
+#print{display:none}
+
+/* ---------- A4 列印 ---------- */
+@page{size:A4;margin:0}
+.a4{width:210mm;height:297mm;background:#fff;padding:12mm 14mm 10mm;display:flex;flex-direction:column;gap:3.2mm;position:relative;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#111;page-break-after:always;break-after:page;overflow:hidden}
+.a4 h3{font-size:15pt;margin:0;text-align:center}
+.a4 .meta{display:flex;justify-content:space-between;font-size:9pt;color:#333;border-bottom:1.2pt solid #111;padding-bottom:1.5mm;gap:4mm}
+.a4 h4{font-size:11pt;margin:0 0 1.5mm;padding-left:2mm;border-left:3pt solid #111}
+.a4 h4 small{font-size:9.5pt;font-weight:400;color:#333}
+.a4 section{margin-top:3.5mm}
+.a4 .ids{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.a4 .idbox{height:62mm;border:.8pt dashed #777;border-radius:2mm;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2mm}
+.a4 .idbox img{max-width:100%;max-height:53mm;object-fit:contain}
+.a4 .idbox span{font-size:8pt;color:#444;margin-top:1mm}
+.a4 table{width:100%;border-collapse:collapse;font-size:10.5pt}
+.a4 td{border:.6pt solid #555;padding:1.4mm 2mm;white-space:normal}
+.a4 td.l{background:#eef0f2;width:24mm;font-weight:600;white-space:nowrap}
+.a4 .consent{font-size:10.5pt;line-height:1.5}
+.a4 .consent p{margin:0 0 1mm}
+.a4 .consent ol{margin:0;padding-left:6mm;font-size:9.5pt}
+.a4 .consent li{margin:0 0 .6mm}
+.a4 .decl{font-weight:600;margin-top:1.5mm!important}
+.a4 .sign{display:grid;grid-template-columns:1fr 1fr;gap:6mm;font-size:10pt}
+.a4 .sbox{border:.6pt solid #555;height:26mm;position:relative;padding:1.5mm 2mm}
+.a4 .sbox b{font-size:9pt}
+.a4 .sbox img{position:absolute;left:4mm;right:4mm;top:6mm;bottom:2mm;max-width:calc(100% - 8mm);max-height:18mm;object-fit:contain;margin:auto}
+.a4 .sbox .t{position:absolute;bottom:2mm;left:2mm;font-size:12pt}
+.a4 .foot{margin-top:auto;font-size:7.5pt;color:#555;text-align:center}
+@media print{
+  body{background:#fff}
+  header,main,.bar,.mask,.toast{display:none!important}
+  #print{display:block}
+  .a4:last-child{page-break-after:auto;break-after:auto}
+}
+</style>
+</head>
+<body>
+<div id="root"><div class="spin">載入中…</div></div>
+<div id="print"></div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
+<script src="admin.js"></script>
+</body>
+</html>

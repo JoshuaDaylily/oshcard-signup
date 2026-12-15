@@ -69,6 +69,17 @@ function doPost(e) {
       case 'submitMember': return out_(submitMember_(d));
       case 'resubmit': return out_(resubmit_(d));
     }
+    if (String(d.action).indexOf('admin') === 0) {
+      lock.releaseLock();
+      adminAuth_(d);
+      switch (d.action) {
+        case 'adminLogin': return out_({ ok: true });
+        case 'adminList': return out_(adminList_());
+        case 'adminFile': return out_(adminFile_(d));
+        case 'adminSetStatus': lock.waitLock(20000); return out_(adminSetStatus_(d));
+        case 'adminSaveCfg': lock.waitLock(20000); return out_(adminSaveCfg_(d));
+      }
+    }
     return out_({ ok: false, error: '未知動作' });
   } catch (err) {
     return out_({ ok: false, error: err.message });
@@ -262,6 +273,51 @@ function newId_(name) {
   const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const ids = new Set(rows_(name, []).map(r => r['報名編號'] || r['團報編號']));
   for (;;) { let s = ''; for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)]; if (!ids.has(s)) return s; }
+}
+
+/* ---------- 後台 ---------- */
+function adminAuth_(d) {
+  const pw = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
+  need_(pw, '尚未設定後台密碼，請依部署說明在「指令碼屬性」新增 ADMIN_PASSWORD');
+  const cache = CacheService.getScriptCache(), fails = Number(cache.get('adminFails') || 0);
+  need_(fails < 5, '密碼錯誤次數過多，請10分鐘後再試');
+  if (String(d.pw || '') !== pw) { cache.put('adminFails', String(fails + 1), 600); throw new Error('密碼錯誤'); }
+}
+function adminList_() {
+  return { ok: true, people: rows_(SH.people, P_COLS), groups: rows_(SH.groups, G_COLS), cfg: cfg_() };
+}
+function adminFile_(d) {
+  const id = String(d.id || '');
+  need_(/^[A-Za-z0-9_-]{10,}$/.test(id), '檔案編號不正確');
+  const folderId = PropertiesService.getScriptProperties().getProperty('FOLDER_ID');
+  const f = DriveApp.getFileById(id), ps = f.getParents();
+  let inside = false;
+  while (ps.hasNext()) if (ps.next().getId() === folderId) inside = true;
+  need_(inside, '只能讀取報名資料夾內的檔案');
+  const b = f.getBlob();
+  return { ok: true, data: 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()) };
+}
+const ADMIN_STATUS = ['報名成功', '需補件', '待審核', '待繳費', '已填寫', '待填寫'];
+function adminSetStatus_(d) {
+  const isG = d.sheet === 'groups', name = isG ? SH.groups : SH.people, cols = isG ? G_COLS : P_COLS;
+  const r = findBy_(name, cols, isG ? '團報編號' : '報名編號', String(d.id || ''));
+  need_(r, '找不到這筆資料');
+  need_(ADMIN_STATUS.indexOf(d.status) >= 0, '狀態不正確');
+  if (d.status === '需補件') need_(clean_(d.note), '請寫下要學員補什麼');
+  const t = ts_();
+  update_(name, cols, r.row, { '狀態': d.status, '審核備註': d.status === '需補件' ? clean_(d.note) : '', '審核時間': t, '更新時間': t });
+  return { ok: true, at: t };
+}
+function adminSaveCfg_(d) {
+  const sh = sheet_(SH.cfg), v = sh.getDataRange().getValues(), keys = CFG_DEFAULTS.map(r => r[0]);
+  Object.keys(d.cfg || {}).forEach(k => {
+    if (keys.indexOf(k) < 0) return;
+    const val = clean_(d.cfg[k]);
+    let row = -1;
+    for (let i = 1; i < v.length; i++) if (String(v[i][0]) === k) row = i + 1;
+    if (row < 0) { sh.appendRow([k, val]); } else sh.getRange(row, 2).setValue(val);
+  });
+  return { ok: true, cfg: cfg_() };
 }
 
 /* ---------- 雲端硬碟 ---------- */
