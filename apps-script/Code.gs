@@ -8,14 +8,15 @@ const TZ = 'Asia/Taipei';
 const SH = { people: '報名資料', groups: '雇主團報', cfg: '設定' };
 const P_COLS = ['報名編號', 'token', '建立時間', '報名方式', '團報編號', '狀態', '審核備註', '審核時間',
   '姓名', '性別', '證件類型', '證件號碼', '居留證期限', '出生年月日', '受僱單位', '聯絡地址', '手機號碼',
-  '證件正面', '證件反面', '簽名', '簽署時間', '繳費方式', '繳費時間', '帳號末五碼', '轉帳截圖', '更新時間'];
+  '證件正面', '證件反面', '簽名', '簽署時間', '繳費方式', '繳費時間', '帳號末五碼', '轉帳截圖', '更新時間', '意願登記時間'];
 const G_COLS = ['團報編號', 'token', '建立時間', '公司名稱', '統一編號', '聯絡人', '聯絡電話', '人數',
-  '狀態', '審核備註', '審核時間', '繳費方式', '繳費時間', '帳號末五碼', '轉帳截圖', '更新時間'];
+  '狀態', '審核備註', '審核時間', '繳費方式', '繳費時間', '帳號末五碼', '轉帳截圖', '更新時間', '預計人數', '意願登記時間'];
 const CFG_DEFAULTS = [
   ['報名承辦單位', '○○○'], ['訓練單位', '○○○協會'],
   ['課程日期', '待公布'], ['上課時間', '待公布'], ['上課地點', '待公布'], ['課程費用', '待公布'],
   ['承辦人姓名', '請填寫'], ['承辦人電話', '00000000'],
-  ['收款銀行', '待公布'], ['收款帳號', '待公布'], ['戶名', '待公布']
+  ['收款銀行', '待公布'], ['收款帳號', '待公布'], ['戶名', '待公布'],
+  ['開班門檻', '60'], ['開放報名', '否']
 ];
 
 /* ---------- 初始設定（只需執行一次） ---------- */
@@ -53,7 +54,7 @@ function ensureSheet_(ss, name, cols) {
 function doGet(e) {
   try {
     const p = e.parameter || {};
-    if (p.action === 'config') return out_({ ok: true, cfg: cfg_() });
+    if (p.action === 'config') { const c = cfg_(); return out_({ ok: true, cfg: c, count: interestCount_(), open: isOpen_(c) }); }
     if (p.action === 'status') return out_(status_(String(p.token || '')));
     return out_({ ok: false, error: '未知動作' });
   } catch (err) { return out_({ ok: false, error: err.message }); }
@@ -68,6 +69,7 @@ function doPost(e) {
       case 'createGroup': return out_(createGroup_(d));
       case 'submitMember': return out_(submitMember_(d));
       case 'resubmit': return out_(resubmit_(d));
+      case 'registerInterest': return out_(registerInterest_(d));
     }
     if (String(d.action).indexOf('admin') === 0) {
       lock.releaseLock();
@@ -89,15 +91,18 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 
 /* ---------- 報名動作 ---------- */
 function submitIndividual_(d) {
+  const resume = d.token ? find_(SH.people, P_COLS, String(d.token)) : null;
+  if (d.token) need_(resume && resume.obj['狀態'] === '意願登記' && resume.obj['報名方式'] === '個人', '連結無效或已經報名過了');
+  need_(isOpen_(cfg_()), '目前尚未開放報名');
   const p = checkPerson_(d.person, false);
   const f = d.files || {};
   need_(f.front && f.back && f.sig, '請上傳證件正反面並簽名');
   const pay = d.pay || {};
   const now = pay.choice === 'now';
   if (now) checkPay_(pay, f.pay);
-  const id = newId_(SH.people), token = newToken_(), t = ts_();
+  const id = resume ? resume.obj['報名編號'] : newId_(SH.people), token = resume ? resume.obj['token'] : newToken_(), t = ts_();
   const row = {
-    '報名編號': id, 'token': token, '建立時間': t, '報名方式': '個人', '狀態': now ? '待審核' : '待繳費',
+    '報名編號': id, 'token': token, '建立時間': resume ? resume.obj['建立時間'] : t, '報名方式': '個人', '狀態': now ? '待審核' : '待繳費',
     '證件正面': saveFile_(f.front, id + '_' + p.name + '_證件正面.jpg'),
     '證件反面': saveFile_(f.back, id + '_' + p.name + '_證件反面.jpg'),
     '簽名': saveFile_(f.sig, id + '_' + p.name + '_簽名.png'), '簽署時間': String(d.sigAt || t),
@@ -105,10 +110,14 @@ function submitIndividual_(d) {
   };
   Object.assign(row, personCols_(p));
   if (now) Object.assign(row, { '繳費時間': clean_(pay.time), '帳號末五碼': pay.last5, '轉帳截圖': saveFile_(f.pay, id + '_' + p.name + '_繳費.jpg') });
-  append_(SH.people, P_COLS, row);
+  if (resume) { delete row['報名編號']; delete row['token']; delete row['建立時間']; update_(SH.people, P_COLS, resume.row, row); }
+  else append_(SH.people, P_COLS, row);
   return { ok: true, id: id, token: token };
 }
 function createGroup_(d) {
+  const resume = d.token ? find_(SH.groups, G_COLS, String(d.token)) : null;
+  if (d.token) need_(resume && resume.obj['狀態'] === '意願登記', '連結無效或已經填過名單了');
+  need_(isOpen_(cfg_()), '目前尚未開放報名');
   const g = d.group || {};
   need_(g.company && /^\d{8}$/.test(g.taxId) && g.contact && g.phone, '雇主資料不完整');
   const ms = (g.members || []).filter(m => m && m.name);
@@ -116,14 +125,15 @@ function createGroup_(d) {
   ms.forEach(m => need_(/^09\d{8}$/.test(String(m.phone)), m.name + ' 的手機號碼不正確'));
   const pay = d.pay || {}, now = pay.choice === 'now', f = d.files || {};
   if (now) checkPay_(pay, f.pay);
-  const gid = newId_(SH.groups), gtoken = newToken_(), t = ts_();
+  const gid = resume ? resume.obj['團報編號'] : newId_(SH.groups), gtoken = resume ? resume.obj['token'] : newToken_(), t = ts_();
   const grow = {
-    '團報編號': gid, 'token': gtoken, '建立時間': t, '公司名稱': clean_(g.company), '統一編號': g.taxId,
+    '團報編號': gid, 'token': gtoken, '建立時間': resume ? resume.obj['建立時間'] : t, '公司名稱': clean_(g.company), '統一編號': g.taxId,
     '聯絡人': clean_(g.contact), '聯絡電話': clean_(g.phone), '人數': String(ms.length),
     '狀態': now ? '待審核' : '待繳費', '繳費方式': now ? '已上傳' : '稍後補傳', '更新時間': t
   };
   if (now) Object.assign(grow, { '繳費時間': clean_(pay.time), '帳號末五碼': pay.last5, '轉帳截圖': saveFile_(f.pay, gid + '_' + g.company + '_繳費.jpg') });
-  append_(SH.groups, G_COLS, grow);
+  if (resume) { delete grow['團報編號']; delete grow['token']; delete grow['建立時間']; update_(SH.groups, G_COLS, resume.row, grow); }
+  else append_(SH.groups, G_COLS, grow);
   const out = ms.map(m => {
     const tk = newToken_();
     append_(SH.people, P_COLS, {
@@ -176,6 +186,45 @@ function resubmit_(d) {
   return { ok: true };
 }
 
+/* ---------- 意願登記 ---------- */
+function interestCount_() {
+  let n = 0;
+  rows_(SH.people, P_COLS).forEach(r => { if (r['意願登記時間'] && r['報名方式'] === '個人') n += 1; });
+  rows_(SH.groups, G_COLS).forEach(r => { if (r['意願登記時間']) n += Number(r['預計人數']) || 0; });
+  return n;
+}
+function isOpen_(c) {
+  return c['開放報名'] === '是' || interestCount_() >= (Number(c['開班門檻']) || 60);
+}
+function setCfg_(k, v) {
+  const sh = sheet_(SH.cfg), vals = sh.getDataRange().getValues();
+  for (let i = 1; i < vals.length; i++) if (String(vals[i][0]) === k) { sh.getRange(i + 1, 2).setValue(v); return; }
+  sh.appendRow([k, v]);
+}
+function registerInterest_(d) {
+  const t = ts_();
+  let token, id;
+  if (d.kind === 'person') {
+    const name = clean_(d.name), phone = clean_(d.phone);
+    need_(name, '請填寫姓名');
+    need_(/^09\d{8}$/.test(phone), '手機號碼不正確');
+    need_(!rows_(SH.people, P_COLS).some(r => r['意願登記時間'] && r['手機號碼'] === phone), '這支手機已經登記過了；如果找不到專屬連結，請聯絡承辦人');
+    id = newId_(SH.people); token = newToken_();
+    append_(SH.people, P_COLS, { '報名編號': id, 'token': token, '建立時間': t, '報名方式': '個人', '狀態': '意願登記', '姓名': name, '手機號碼': phone, '更新時間': t, '意願登記時間': t });
+  } else if (d.kind === 'group') {
+    const company = clean_(d.company), tax = clean_(d.taxId), contact = clean_(d.contact), phone = clean_(d.phone), n = Number(d.planned);
+    need_(company && contact, '請填寫公司名稱與聯絡人');
+    need_(/^\d{8}$/.test(tax), '統一編號不正確');
+    need_(/^0\d{8,9}$/.test(phone), '聯絡電話不正確');
+    need_(Number.isInteger(n) && n >= 1 && n <= 200, '預計人數須為 1～200');
+    id = newId_(SH.groups); token = newToken_();
+    append_(SH.groups, G_COLS, { '團報編號': id, 'token': token, '建立時間': t, '公司名稱': company, '統一編號': tax, '聯絡人': contact, '聯絡電話': phone, '人數': String(n), '狀態': '意願登記', '更新時間': t, '預計人數': String(n), '意願登記時間': t });
+  } else throw new Error('請選擇個人或團體');
+  const c = cfg_(), count = interestCount_(), open = isOpen_(c);
+  if (open && c['開放報名'] !== '是') setCfg_('開放報名', '是');
+  return { ok: true, id: id, token: token, count: count, open: open };
+}
+
 /* ---------- 狀態查詢 ---------- */
 function status_(tok) {
   need_(/^[A-Za-z0-9]{16,40}$/.test(tok), '連結格式不正確');
@@ -189,7 +238,8 @@ function status_(tok) {
       ok: true, kind: 'person', id: o['報名編號'], name: o['姓名'], status: o['狀態'], note: o['審核備註'],
       approvedAt: o['狀態'] === '報名成功' ? o['審核時間'] : (g && g['狀態'] === '報名成功' ? g['審核時間'] : ''),
       mode: o['報名方式'], company: g ? g['公司名稱'] : '', groupStatus: g ? g['狀態'] : '',
-      prefill: o['狀態'] === '待填寫' ? { name: o['姓名'], phone: o['手機號碼'] } : null, cfg: c
+      prefill: (o['狀態'] === '待填寫' || o['狀態'] === '意願登記') ? { name: o['姓名'], phone: o['手機號碼'] } : null,
+      cfg: c, count: interestCount_(), open: isOpen_(c)
     };
   }
   const gr = find_(SH.groups, G_COLS, tok);
@@ -197,7 +247,11 @@ function status_(tok) {
   const go = gr.obj;
   const members = rows_(SH.people, P_COLS).filter(x => x['團報編號'] === go['團報編號'])
     .map(x => ({ name: x['姓名'], status: x['狀態'], token: x['token'] }));
-  return { ok: true, kind: 'group', id: go['團報編號'], company: go['公司名稱'], status: go['狀態'], note: go['審核備註'], members: members, cfg: c };
+  return {
+    ok: true, kind: 'group', id: go['團報編號'], company: go['公司名稱'], status: go['狀態'], note: go['審核備註'], members: members,
+    prefill: go['狀態'] === '意願登記' ? { company: go['公司名稱'], taxId: go['統一編號'], contact: go['聯絡人'], phone: go['聯絡電話'], planned: go['預計人數'] } : null,
+    cfg: c, count: interestCount_(), open: isOpen_(c)
+  };
 }
 
 /* ---------- 檢查 ---------- */
@@ -284,7 +338,8 @@ function adminAuth_(d) {
   if (String(d.pw || '') !== pw) { cache.put('adminFails', String(fails + 1), 600); throw new Error('密碼錯誤'); }
 }
 function adminList_() {
-  return { ok: true, people: rows_(SH.people, P_COLS), groups: rows_(SH.groups, G_COLS), cfg: cfg_() };
+  const c = cfg_();
+  return { ok: true, people: rows_(SH.people, P_COLS), groups: rows_(SH.groups, G_COLS), cfg: c, count: interestCount_(), open: isOpen_(c) };
 }
 function adminFile_(d) {
   const id = String(d.id || '');
@@ -297,7 +352,7 @@ function adminFile_(d) {
   const b = f.getBlob();
   return { ok: true, data: 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()) };
 }
-const ADMIN_STATUS = ['報名成功', '需補件', '待審核', '待繳費', '已填寫', '待填寫'];
+const ADMIN_STATUS = ['報名成功', '需補件', '待審核', '待繳費', '已填寫', '待填寫', '意願登記'];
 function adminSetStatus_(d) {
   const isG = d.sheet === 'groups', name = isG ? SH.groups : SH.people, cols = isG ? G_COLS : P_COLS;
   const r = findBy_(name, cols, isG ? '團報編號' : '報名編號', String(d.id || ''));

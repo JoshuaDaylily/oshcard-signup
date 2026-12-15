@@ -4,7 +4,7 @@ const API = (window.OSH_CONFIG || {}).API_URL || '';
 const DEMO = !API;
 const root = document.getElementById('root');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const CFG_KEYS = ['報名承辦單位', '訓練單位', '課程日期', '上課時間', '上課地點', '課程費用', '承辦人姓名', '承辦人電話', '收款銀行', '收款帳號', '戶名'];
+const CFG_KEYS = ['報名承辦單位', '訓練單位', '課程日期', '上課時間', '上課地點', '課程費用', '承辦人姓名', '承辦人電話', '收款銀行', '收款帳號', '戶名', '開班門檻', '開放報名'];
 const SITE = location.href.replace(/admin\.html.*$/, '');
 
 let pw = '';
@@ -39,10 +39,12 @@ function demoApi(action, d) {
   if (!DEMO_DB) {
     const P = (o) => Object.assign({ 報名編號: '', token: 'DEMO' + Math.random().toString(36).slice(2, 14).toUpperCase(), 建立時間: '', 報名方式: '個人', 團報編號: '', 狀態: '', 審核備註: '', 審核時間: '', 姓名: '', 性別: '', 證件類型: '身分證', 證件號碼: '', 居留證期限: '', 出生年月日: '', 受僱單位: '', 聯絡地址: '', 手機號碼: '', 證件正面: 'f', 證件反面: 'b', 簽名: 's', 簽署時間: '', 繳費方式: '', 繳費時間: '', 帳號末五碼: '', 轉帳截圖: '', 更新時間: '' }, o);
     DEMO_DB = {
-      cfg: { 報名承辦單位: '○○○', 訓練單位: '○○○協會', 課程日期: '待公布', 上課時間: '待公布', 上課地點: '待公布', 課程費用: '待公布', 承辦人姓名: '請填寫', 承辦人電話: '00000000', 收款銀行: '待公布', 收款帳號: '待公布', 戶名: '待公布' },
-      groups: [{ 團報編號: 'G7MWK7', token: 'DEMOGROUPTOKEN0001', 建立時間: '2026/12/14 10:12:00', 公司名稱: '○○工程行', 統一編號: '12345670', 聯絡人: '陳先生', 聯絡電話: '0912000111', 人數: '2', 狀態: '待審核', 審核備註: '', 審核時間: '', 繳費方式: '已上傳', 繳費時間: '2026-12-14 10:30', 帳號末五碼: '67890', 轉帳截圖: 'p', 更新時間: '' }],
+      cfg: { 報名承辦單位: '○○○', 訓練單位: '○○○協會', 課程日期: '待公布', 上課時間: '待公布', 上課地點: '待公布', 課程費用: '待公布', 承辦人姓名: '請填寫', 承辦人電話: '00000000', 收款銀行: '待公布', 收款帳號: '待公布', 戶名: '待公布', 開班門檻: '60', 開放報名: '否' },
+      groups: [{ 團報編號: 'D4RTY2', token: 'DEMOGROUPTOKEN0002', 建立時間: '2026/12/15 08:40:00', 公司名稱: '○○營造', 統一編號: '12345671', 聯絡人: '黃小姐', 聯絡電話: '0911222333', 人數: '25', 狀態: '意願登記', 審核備註: '', 審核時間: '', 繳費方式: '', 繳費時間: '', 帳號末五碼: '', 轉帳截圖: '', 更新時間: '', 預計人數: '25', 意願登記時間: '2026/12/15 08:40:00' },
+        { 團報編號: 'G7MWK7', token: 'DEMOGROUPTOKEN0001', 建立時間: '2026/12/14 10:12:00', 公司名稱: '○○工程行', 統一編號: '12345670', 聯絡人: '陳先生', 聯絡電話: '0912000111', 人數: '2', 狀態: '待審核', 審核備註: '', 審核時間: '', 繳費方式: '已上傳', 繳費時間: '2026-12-14 10:30', 帳號末五碼: '67890', 轉帳截圖: 'p', 更新時間: '', 預計人數: '3', 意願登記時間: '2026/12/10 09:00:00' }],
       people: [
-        P({ 報名編號: 'SQMVJC', 建立時間: '2026/12/13 09:20:11', 狀態: '待審核', 姓名: '王大明', 性別: '男', 證件號碼: 'A123456789', 出生年月日: '75/03/18', 受僱單位: '○○水電行', 聯絡地址: '臺北市○○區○○路○號', 手機號碼: '0912345678', 簽署時間: '民國 115 年 12 月 13 日 09:19', 繳費方式: '已上傳', 繳費時間: '2026-12-13 09:00', 帳號末五碼: '12345', 轉帳截圖: 'p' }),
+        P({ 報名編號: 'M3NB7Q', 建立時間: '2026/12/15 09:05:00', 狀態: '意願登記', 姓名: '張阿明', 手機號碼: '0966777888', 證件正面: '', 證件反面: '', 簽名: '', 意願登記時間: '2026/12/15 09:05:00' }),
+        P({ 報名編號: 'SQMVJC', 意願登記時間: '2026/12/09 20:00:00', 建立時間: '2026/12/13 09:20:11', 狀態: '待審核', 姓名: '王大明', 性別: '男', 證件號碼: 'A123456789', 出生年月日: '75/03/18', 受僱單位: '○○水電行', 聯絡地址: '臺北市○○區○○路○號', 手機號碼: '0912345678', 簽署時間: '民國 115 年 12 月 13 日 09:19', 繳費方式: '已上傳', 繳費時間: '2026-12-13 09:00', 帳號末五碼: '12345', 轉帳截圖: 'p' }),
         P({ 報名編號: 'QE4MSE', 建立時間: '2026/12/14 10:12:00', 報名方式: '團報', 團報編號: 'G7MWK7', 狀態: '已填寫', 姓名: '陳小華', 性別: '女', 證件號碼: 'B234567891', 出生年月日: '82/11/02', 受僱單位: '○○工程行', 聯絡地址: '新北市○○區○○街○號', 手機號碼: '0923456789', 簽署時間: '民國 115 年 12 月 14 日 11:02' }),
         P({ 報名編號: 'K2PX8D', 建立時間: '2026/12/14 10:12:00', 報名方式: '團報', 團報編號: 'G7MWK7', 狀態: '待填寫', 姓名: '林志強', 受僱單位: '○○工程行', 手機號碼: '0934567890', 證件正面: '', 證件反面: '', 簽名: '' }),
         P({ 報名編號: 'HT9R3A', 建立時間: '2026/12/12 15:40:00', 狀態: '報名成功', 審核時間: '2026/12/12 18:00:00', 姓名: '阮文雄', 性別: '男', 證件類型: '居留證', 證件號碼: 'A800000014', 居留證期限: '2027-08-31', 出生年月日: '80/05/09', 受僱單位: '○○鋼構', 聯絡地址: '桃園市○○區○○路○號', 手機號碼: '0955111222', 簽署時間: '民國 115 年 12 月 12 日 15:39', 繳費方式: '已上傳', 繳費時間: '2026-12-12 15:00', 帳號末五碼: '55555', 轉帳截圖: 'p' })
@@ -51,7 +53,10 @@ function demoApi(action, d) {
   }
   const db = DEMO_DB;
   if (action === 'adminLogin') return { ok: true };
-  if (action === 'adminList') return JSON.parse(JSON.stringify({ ok: true, ...db }));
+  if (action === 'adminList') {
+    const n = db.people.filter(p => p.意願登記時間 && p.報名方式 === '個人').length + db.groups.filter(g => g.意願登記時間).reduce((a, g) => a + (+g.預計人數 || 0), 0);
+    return JSON.parse(JSON.stringify({ ok: true, ...db, count: n, open: db.cfg.開放報名 === '是' || n >= (+db.cfg.開班門檻 || 60) }));
+  }
   if (action === 'adminFile') return { ok: true, data: d.id === 's' ? demoSig() : d.id === 'p' ? demoImg('轉帳截圖', 600, 900, false) : demoImg(d.id === 'f' ? '證件正面' : '證件反面') };
   if (action === 'adminSetStatus') {
     const list = d.sheet === 'groups' ? db.groups : db.people, k = d.sheet === 'groups' ? '團報編號' : '報名編號';
@@ -67,11 +72,13 @@ function eff(p) {
   const g = grp(p.團報編號) || {};
   return g.狀態 === '報名成功' ? '報名成功' : g.狀態 === '待審核' ? '待審核' : '待雇主繳費';
 }
-const tagCls = s => s === '報名成功' ? 'ok' : s === '需補件' ? 'no' : s === '待填寫' ? '' : 'wait';
+const tagCls = s => s === '報名成功' ? 'ok' : s === '需補件' ? 'no' : (s === '待填寫' || s === '意願登記') ? '' : 'wait';
 const tag = s => `<span class="tag ${tagCls(s)}">${esc(s)}</span>`;
-const FILTERS = { 全部: () => true, 待審核: s => s === '待審核', 待繳費: s => s === '待繳費' || s === '待雇主繳費', 需補件: s => s === '需補件', 待填寫: s => s === '待填寫', 報名成功: s => s === '報名成功' };
+const FILTERS = { 全部: () => true, 意願登記: s => s === '意願登記', 待審核: s => s === '待審核', 待繳費: s => s === '待繳費' || s === '待雇主繳費', 需補件: s => s === '需補件', 待填寫: s => s === '待填寫', 報名成功: s => s === '報名成功' };
 const fmtPhone = p => /^09\d{8}$/.test(p) ? `${p.slice(0, 4)}-${p.slice(4, 7)}-${p.slice(7)}` : p;
 const birthText = b => { const m = String(b).match(/^(\d+)\/(\d+)\/(\d+)$/); return m ? `民國 ${+m[1]} 年 ${+m[2]} 月 ${+m[3]} 日` : b; };
+const noData = p => p.狀態 === '待填寫' || p.狀態 === '意願登記';
+const rocTime = t => { const m = String(t).match(/^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}:\d{2})/); return m ? `${m[1] - 1911}/${m[2]}/${m[3]} ${m[4]}` : t; };
 const mode = p => p.報名方式 === '團報' ? `團報（${(grp(p.團報編號) || {}).公司名稱 || ''}）` : '個人';
 async function getImg(id) {
   if (!id) return '';
@@ -125,12 +132,24 @@ function vPeople() {
   const list = all.filter(x => FILTERS[filter](x.s) && (!qq || [x.p.姓名, x.p.報名編號, x.p.證件號碼, x.p.手機號碼, x.p.受僱單位].join(' ').toLowerCase().includes(qq)))
     .sort((a, b) => b.p.建立時間.localeCompare(a.p.建立時間));
   const allSel = list.length && list.every(x => sel.has(x.p.報名編號));
-  shell(`<div class="stats">${Object.keys(FILTERS).map(k => `<button data-f="${k}" class="${filter === k ? 'on' : ''}">${k}<b>${count(k)}</b></button>`).join('')}</div>
+  const ip = D.people.filter(p => p.意願登記時間 && p.報名方式 === '個人'), ig = D.groups.filter(g => g.意願登記時間);
+  const th = Number(D.cfg.開班門檻) || 60, igN = ig.reduce((a, g) => a + (Number(g.預計人數) || 0), 0);
+  shell(`<div class="card sum"><div><div class="big">意願登記 <b>${D.count ?? ip.length + igN}</b>／${th} 人　<span class="tag ${D.open ? 'ok' : 'wait'}">${D.open ? '已開放正式報名' : '尚未開放'}</span></div>
+<div style="color:var(--sub);font-size:14px">個人 ${ip.length} 人、團體 ${ig.length} 團共 ${igN} 人</div></div>
+<div class="r"><button id="xall">匯出 Excel（學員名冊＋意願登記）</button><button id="notify">複製通知清單</button></div></div>
+<div class="stats">${Object.keys(FILTERS).map(k => `<button data-f="${k}" class="${filter === k ? 'on' : ''}">${k}<b>${count(k)}</b></button>`).join('')}</div>
 <div class="tools"><input type="search" id="q" placeholder="搜尋姓名、編號、證件、手機" value="${esc(q)}"></div>
 <div class="wrap">${list.length ? `<table><thead><tr><th class="ck"><input type="checkbox" id="ckall" aria-label="全選" ${allSel ? 'checked' : ''}></th><th>編號</th><th>姓名</th><th>報名方式</th><th>證件號碼</th><th>手機</th><th>狀態</th><th>建立時間</th></tr></thead><tbody>
 ${list.map(({ p, s }) => `<tr class="row" data-id="${esc(p.報名編號)}"><td class="ck"><input type="checkbox" data-ck="${esc(p.報名編號)}" ${sel.has(p.報名編號) ? 'checked' : ''} aria-label="選取${esc(p.姓名)}"></td><td>${esc(p.報名編號)}</td><td><b>${esc(p.姓名)}</b></td><td>${esc(mode(p))}</td><td>${esc(p.證件號碼)}</td><td>${esc(p.手機號碼)}</td><td>${tag(s)}</td><td>${esc(p.建立時間.slice(0, 16))}</td></tr>`).join('')}
 </tbody></table>` : '<div class="empty">沒有符合的資料</div>'}</div>`);
   root.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; draw(); });
+  document.getElementById('xall').onclick = () => exportXlsx(sel.size ? [...sel] : null);
+  document.getElementById('notify').onclick = async () => {
+    const lines = [...ip.map(p => `${p.姓名}　${p.手機號碼}　${SITE}index.html#t-${p.token}`), ...ig.map(g => `${g.公司名稱}（${g.聯絡人}）　${g.聯絡電話}　${SITE}index.html#g-${g.token}`)];
+    if (!lines.length) return toast('目前沒有意願登記資料');
+    const text = lines.join('\n');
+    try { await navigator.clipboard.writeText(text); toast(`已複製 ${lines.length} 筆（姓名、電話、專屬連結）`); } catch (e) { prompt('請複製以下內容', text); }
+  };
   const qi = document.getElementById('q'); qi.oninput = () => { q = qi.value; const pos = qi.selectionStart; vPeople(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); };
   const ca = document.getElementById('ckall'); if (ca) ca.onclick = e => { e.stopPropagation(); list.forEach(x => ca.checked ? sel.add(x.p.報名編號) : sel.delete(x.p.報名編號)); draw(); };
   root.querySelectorAll('[data-ck]').forEach(c => c.onclick = e => { e.stopPropagation(); c.checked ? sel.add(c.dataset.ck) : sel.delete(c.dataset.ck); draw(); });
@@ -177,7 +196,7 @@ ${p.審核備註 ? `<div class="note">補件說明：${esc(p.審核備註)}</div
 <div class="act">
 ${!isG ? `<div class="r"><button class="okb" data-st="報名成功">審核通過（報名成功）</button>${s !== '待審核' ? '<button data-st="待審核">改回待審核</button>' : ''}</div>` : '<p class="muted" style="margin:0;color:var(--sub)">團報學員的繳費審核請到「雇主團報」頁處理；這裡只處理個人資料或證件的補件。</p>'}
 <label><b>補件說明</b><textarea id="note" rows="2" placeholder="例：身分證反面模糊，請重新拍照上傳">${esc(p.審核備註)}</textarea></label>
-<div class="r"><button class="nob" data-st="需補件">要求補件</button>${isG && p.狀態 === '需補件' ? '<button data-st="已填寫">取消補件</button>' : ''}${p.狀態 !== '待填寫' ? '<button class="pri" id="one">輸出這張 A4</button>' : ''}</div>
+<div class="r"><button class="nob" data-st="需補件">要求補件</button>${isG && p.狀態 === '需補件' ? '<button data-st="已填寫">取消補件</button>' : ''}${!noData(p) ? '<button class="pri" id="one">輸出這張 A4</button>' : ''}</div>
 </div>`, (m, close) => {
     fillImgs(m);
     m.querySelector('#cpl').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('已複製學員連結'); } catch (e) { prompt('請複製這個連結', link); } };
@@ -194,7 +213,7 @@ ${!isG ? `<div class="r"><button class="okb" data-st="報名成功">審核通過
 function vGroups() {
   const gs = D.groups.slice().sort((a, b) => b.建立時間.localeCompare(a.建立時間));
   shell(`<div class="wrap">${gs.length ? `<table><thead><tr><th>編號</th><th>公司名稱</th><th>聯絡人</th><th>學員填寫</th><th>繳費</th><th>狀態</th><th>建立時間</th></tr></thead><tbody>
-${gs.map(g => { const ms = D.people.filter(p => p.團報編號 === g.團報編號), done = ms.filter(p => p.狀態 !== '待填寫').length; return `<tr class="row" data-g="${esc(g.團報編號)}"><td>${esc(g.團報編號)}</td><td><b>${esc(g.公司名稱)}</b></td><td>${esc(g.聯絡人)} ${esc(g.聯絡電話)}</td><td>${done}／${ms.length}</td><td>${g.繳費時間 ? '已上傳' : '未上傳'}</td><td>${tag(g.狀態)}</td><td>${esc(g.建立時間.slice(0, 16))}</td></tr>`; }).join('')}
+${gs.map(g => { const ms = D.people.filter(p => p.團報編號 === g.團報編號), done = ms.filter(p => p.狀態 !== '待填寫').length; return `<tr class="row" data-g="${esc(g.團報編號)}"><td>${esc(g.團報編號)}</td><td><b>${esc(g.公司名稱)}</b></td><td>${esc(g.聯絡人)} ${esc(g.聯絡電話)}</td><td>${g.狀態 === '意願登記' ? `預計 ${esc(g.預計人數)} 人` : `${done}／${ms.length}`}</td><td>${g.狀態 === '意願登記' ? '—' : g.繳費時間 ? '已上傳' : '未上傳'}</td><td>${tag(g.狀態)}</td><td>${esc(g.建立時間.slice(0, 16))}</td></tr>`; }).join('')}
 </tbody></table>` : '<div class="empty">目前沒有雇主團報</div>'}</div>`);
   root.querySelectorAll('tr.row').forEach(tr => tr.onclick = () => groupPanel(tr.dataset.g));
 }
@@ -207,10 +226,10 @@ ${g.審核備註 ? `<div class="note">補件說明：${esc(g.審核備註)}</div
 <dt>繳費</dt><dd>${g.繳費時間 ? `${esc(g.繳費時間)}　末五碼 ${esc(g.帳號末五碼)}` : '尚未上傳'}</dd><dt>雇主連結</dt><dd><button id="cpg" style="min-height:34px">複製雇主管理連結</button></dd></dl>
 <div class="imgs">${imgSlot(g.轉帳截圖, '轉帳截圖')}</div>
 <h2>學員</h2><div class="wrap" style="margin-bottom:14px"><table><tbody>${ms.map(p => `<tr><td><b>${esc(p.姓名)}</b></td><td>${esc(p.手機號碼)}</td><td>${tag(p.狀態 === '已填寫' ? '已完成' : p.狀態)}</td></tr>`).join('')}</tbody></table></div>
-<div class="act"><div class="r"><button class="okb" data-st="報名成功">繳費審核通過</button>${g.狀態 !== '待審核' ? '<button data-st="待審核">改回待審核</button>' : ''}</div>
+${g.狀態 === '意願登記' ? `<div class="note">意願登記階段，預計 ${esc(g.預計人數)} 人。開放報名後，雇主用專屬連結填學員名單並繳費。</div>` : `<div class="act"><div class="r"><button class="okb" data-st="報名成功">繳費審核通過</button>${g.狀態 !== '待審核' ? '<button data-st="待審核">改回待審核</button>' : ''}</div>
 <label><b>補件說明</b><textarea id="note" rows="2" placeholder="例：轉帳金額不足，請補繳差額後重新上傳">${esc(g.審核備註)}</textarea></label>
 <div class="r"><button class="nob" data-st="需補件">要求雇主補件</button></div>
-<p style="color:var(--sub);font-size:13px;margin:0">審核通過後，已完成填寫的學員會顯示「報名成功」；尚未填寫的學員填完後也會自動成功。</p></div>`, (m, close) => {
+<p style="color:var(--sub);font-size:13px;margin:0">審核通過後，已完成填寫的學員會顯示「報名成功」；尚未填寫的學員填完後也會自動成功。</p></div>`}`, (m, close) => {
     fillImgs(m);
     m.querySelector('#cpg').onclick = async () => { const l = SITE + 'index.html#g-' + g.token; try { await navigator.clipboard.writeText(l); toast('已複製雇主連結'); } catch (e) { prompt('請複製這個連結', l); } };
     m.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => {
@@ -223,8 +242,10 @@ ${g.審核備註 ? `<div class="note">補件說明：${esc(g.審核備註)}</div
 
 /* ---------- 課程設定 ---------- */
 function vCfg() {
-  shell(`<div class="card"><h1>課程設定</h1><p style="color:var(--sub);margin-top:0">這裡的內容會顯示在報名網頁、同意書與 A4 上。課程日期請寫「115/12/24」格式，系統才能判斷年齡與居留證期限。</p>
-<form id="cf"><div class="cfg">${CFG_KEYS.map(k => `<label><span>${k}</span><input name="${k}" value="${esc(D.cfg[k])}"></label>`).join('')}</div>
+  shell(`<div class="card"><h1>課程設定</h1><p style="color:var(--sub);margin-top:0">這裡的內容會顯示在報名網頁、同意書與 A4 上。課程日期請寫「115/12/24」格式，系統才能判斷年齡與居留證期限。登記人數一達到開班門檻，「開放報名」會自動變成「已開放」。</p>
+<form id="cf"><div class="cfg">${CFG_KEYS.map(k => k === '開放報名'
+    ? `<label><span>開放報名</span><select name="開放報名"><option value="否"${D.cfg[k] !== '是' ? ' selected' : ''}>自動（登記滿門檻人數才開放）</option><option value="是"${D.cfg[k] === '是' ? ' selected' : ''}>已開放（立即開放正式報名）</option></select></label>`
+    : `<label><span>${k}${k === '開班門檻' ? '（人）' : ''}</span><input name="${k}" value="${esc(D.cfg[k])}"${k === '開班門檻' ? ' inputmode="numeric"' : ''}></label>`).join('')}</div>
 <button class="pri" style="margin-top:16px;min-height:46px;padding:0 28px">儲存設定</button></form></div>`);
   document.getElementById('cf').onsubmit = async e => {
     e.preventDefault(); const fd = new FormData(e.target), cfg = {}; CFG_KEYS.forEach(k => cfg[k] = fd.get(k));
@@ -263,7 +284,7 @@ function a4Html(p, im) {
 <div class="foot">本文件由線上報名系統產生　報名承辦人：${esc(c.承辦人姓名)}　聯絡電話：${esc(c.承辦人電話)}</div></div>`;
 }
 async function printA4(ids) {
-  const ps = ids.map(id => D.people.find(p => p.報名編號 === id)).filter(p => p && p.狀態 !== '待填寫');
+  const ps = ids.map(id => D.people.find(p => p.報名編號 === id)).filter(p => p && !noData(p));
   const skip = ids.length - ps.length;
   if (!ps.length) return toast('選取的學員都還沒填寫資料，無法輸出');
   const t = toast('準備 A4 中…', 600000);
@@ -286,9 +307,8 @@ async function printA4(ids) {
 /* ---------- Excel 學員名冊 ---------- */
 async function exportXlsx(ids) {
   if (!window.ExcelJS) return toast('Excel 元件還在載入，請稍後再按一次');
-  const ps = ids.map(id => D.people.find(p => p.報名編號 === id)).filter(p => p && p.狀態 !== '待填寫')
-    .sort((a, b) => a.建立時間.localeCompare(b.建立時間));
-  if (!ps.length) return toast('選取的學員都還沒填寫資料');
+  const src = ids ? ids.map(id => D.people.find(p => p.報名編號 === id)) : D.people;
+  const ps = src.filter(p => p && !noData(p)).sort((a, b) => a.建立時間.localeCompare(b.建立時間));
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('學員名冊');
   const F = '標楷體', thin = { style: 'thin', color: { argb: 'FF000000' } }, B = { top: thin, left: thin, bottom: thin, right: thin };
   ws.columns = [6, 10, 6, 14, 12, 20, 34, 13, 17, 11].map(w => ({ width: w }));
@@ -313,11 +333,42 @@ async function exportXlsx(ids) {
   const nt = ws.getCell(`I${last + 2}`); nt.value = 'I、J 欄為承辦人內部使用，不在列印範圍內'; nt.font = { name: F, size: 10, color: { argb: 'FFC00000' } };
   ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, printArea: `A1:H${last}`, printTitlesRow: '2:2', margins: { left: 0.5, right: 0.5, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 } };
   ws.views = [{ state: 'frozen', ySplit: 2 }];
+  interestSheet(wb, F, B);
   const buf = await wb.xlsx.writeBuffer();
   const d = new Date(), stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   a.download = `學員名冊_${stamp}.xlsx`; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  toast(`已匯出 ${ps.length} 人`);
+  toast(`已匯出：學員名冊 ${ps.length} 人＋意願登記`);
+}
+function interestSheet(wb, F, B) {
+  const ws = wb.addWorksheet('意願登記');
+  const ip = D.people.filter(p => p.意願登記時間 && p.報名方式 === '個人').map(p => ({
+    t: p.意願登記時間, type: '個人', name: p.姓名, tax: '', contact: '', phone: p.手機號碼, n: 1,
+    prog: p.狀態 === '意願登記' ? '尚未填資料' : p.狀態 === '報名成功' ? '報名成功' : '已填資料', link: SITE + 'index.html#t-' + p.token }));
+  const ig = D.groups.filter(g => g.意願登記時間).map(g => ({
+    t: g.意願登記時間, type: '團體', name: g.公司名稱, tax: g.統一編號, contact: g.聯絡人, phone: g.聯絡電話, n: Number(g.預計人數) || 0,
+    prog: g.狀態 === '意願登記' ? '尚未填名單' : g.狀態 === '報名成功' ? '報名成功' : '已填名單', link: SITE + 'index.html#g-' + g.token }));
+  const rows = ip.concat(ig).sort((a, b) => a.t.localeCompare(b.t));
+  const th = Number(D.cfg.開班門檻) || 60, total = rows.reduce((a, r) => a + r.n, 0);
+  ws.columns = [6, 7, 18, 11, 10, 13, 7, 16, 12, 46].map(w => ({ width: w }));
+  ws.mergeCells('A1:J1'); ws.getCell('A1').value = '意願登記統計'; ws.getCell('A1').font = { name: F, size: 14, bold: true };
+  ws.mergeCells('A2:J2');
+  ws.getCell('A2').value = `個人 ${ip.length} 人　團體 ${ig.length} 團共 ${ig.reduce((a, r) => a + r.n, 0)} 人　合計 ${total} 人／開班門檻 ${th} 人　${D.open ? '（已開放正式報名）' : '（尚未開放）'}`;
+  ws.getCell('A2').font = { name: F, size: 11, bold: true };
+  const hr = ws.getRow(4); hr.values = ['序號', '類型', '姓名或公司名稱', '統一編號', '聯絡人', '手機或電話', '人數', '登記時間', '目前進度', '專屬連結']; hr.height = 24;
+  hr.eachCell(c => { c.font = { name: F, size: 11, bold: true }; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = B; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF0F2' } }; });
+  rows.forEach((r, i) => {
+    const row = ws.getRow(i + 5);
+    row.values = [i + 1, r.type, r.name, r.tax, r.contact, r.phone, r.n, rocTime(r.t), r.prog, { text: r.link, hyperlink: r.link }];
+    row.eachCell({ includeEmpty: true }, (c, n) => {
+      if (n > 10) return;
+      c.font = n === 10 ? { name: F, size: 10, color: { argb: 'FF1155CC' }, underline: true } : { name: F, size: 11 };
+      c.border = B; c.alignment = { horizontal: n === 3 || n === 10 ? 'left' : 'center', vertical: 'middle' };
+      if (n === 4 || n === 6) c.numFmt = '@';
+    });
+  });
+  ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, printTitlesRow: '4:4', margins: { left: 0.4, right: 0.4, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 } };
+  ws.views = [{ state: 'frozen', ySplit: 4 }];
 }
 
 /* ---------- 啟動 ---------- */

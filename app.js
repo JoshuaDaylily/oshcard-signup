@@ -9,9 +9,11 @@ const DEFAULT_CFG = {
   報名承辦單位: '○○○', 訓練單位: '○○○協會',
   課程日期: '待公布', 上課時間: '待公布', 上課地點: '待公布', 課程費用: '待公布',
   承辦人姓名: '請填寫', 承辦人電話: '00000000',
-  收款銀行: '待公布', 收款帳號: '待公布', 戶名: '待公布'
+  收款銀行: '待公布', 收款帳號: '待公布', 戶名: '待公布', 開班門檻: '60'
 };
 let CFG = { ...DEFAULT_CFG };
+let STAT = { count: 0, open: false };
+const threshold = () => Number(CFG.開班門檻) || 60;
 
 /* ---------- 狀態與草稿 ---------- */
 const blank = () => ({
@@ -51,16 +53,33 @@ function demoDb() { try { return JSON.parse(localStorage.getItem('osh_demo') || 
 function demoSave(db) { try { localStorage.setItem('osh_demo', JSON.stringify(db)); } catch (e) {} }
 function demo(action, d) {
   const db = demoDb();
-  if (action === 'config') return { ok: true, cfg: DEFAULT_CFG };
-  if (action === 'submitIndividual') {
+  const DEMO_BASE = 57;
+  const icount = () => DEMO_BASE + Object.values(db.p).filter(p => p.interest).length + Object.values(db.g).filter(g => g.interest).reduce((s, g) => s + g.planned, 0);
+  const iopen = () => icount() >= 60;
+  if (action === 'config') return { ok: true, cfg: DEFAULT_CFG, count: icount(), open: iopen() };
+  if (action === 'registerInterest') {
     const t = rid(20), id = rid(6);
-    db.p[t] = { id, name: d.person.name, status: d.pay.choice === 'now' ? '待審核' : '待繳費', note: '', mode: '個人' }; demoSave(db);
+    if (d.kind === 'person') {
+      if (Object.values(db.p).some(p => p.interest && p.phone === d.phone)) throw new Error('這支手機已經登記過了；如果找不到專屬連結，請聯絡承辦人');
+      db.p[t] = { id, name: d.name, phone: d.phone, status: '意願登記', note: '', mode: '個人', interest: true };
+    } else db.g[t] = { id, company: d.company, taxId: d.taxId, contact: d.contact, phone: d.phone, planned: +d.planned, status: '意願登記', note: '', members: [], interest: true };
+    demoSave(db); return { ok: true, id, token: t, count: icount(), open: iopen() };
+  }
+  if (action === 'submitIndividual') {
+    if (!iopen()) throw new Error('目前尚未開放報名');
+    const old = d.token ? db.p[d.token] : null;
+    if (d.token && (!old || old.status !== '意願登記')) throw new Error('連結無效或已經報名過了');
+    const t = d.token || rid(20), id = old ? old.id : rid(6);
+    db.p[t] = { ...(old || {}), id, name: d.person.name, status: d.pay.choice === 'now' ? '待審核' : '待繳費', note: '', mode: '個人' }; demoSave(db);
     return { ok: true, id, token: t };
   }
   if (action === 'createGroup') {
-    const gt = rid(20), gid = rid(6);
+    if (!iopen()) throw new Error('目前尚未開放報名');
+    const old = d.token ? db.g[d.token] : null;
+    if (d.token && (!old || old.status !== '意願登記')) throw new Error('連結無效或已經填過名單了');
+    const gt = d.token || rid(20), gid = old ? old.id : rid(6);
     const members = d.group.members.map(m => { const t = rid(20); db.p[t] = { id: rid(6), name: m.name, phone: m.phone, status: '待填寫', note: '', mode: '團報', group: gt }; return { name: m.name, token: t }; });
-    db.g[gt] = { id: gid, company: d.group.company, status: d.pay.choice === 'now' ? '待審核' : '待繳費', note: '', members: members.map(m => m.token) };
+    db.g[gt] = { ...(old || {}), id: gid, company: d.group.company, status: d.pay.choice === 'now' ? '待審核' : '待繳費', note: '', members: members.map(m => m.token) };
     demoSave(db); return { ok: true, id: gid, token: gt, members };
   }
   if (action === 'submitMember') { const p = db.p[d.token]; if (!p) throw new Error('連結無效'); p.status = '已填寫'; p.name = d.person.name; demoSave(db); return { ok: true, id: p.id }; }
@@ -72,10 +91,10 @@ function demo(action, d) {
     const p = db.p[d.token];
     if (p) {
       const g = p.group ? db.g[p.group] : null;
-      return { ok: true, kind: 'person', id: p.id, name: p.name, status: p.status, note: p.note, mode: p.mode, company: g ? g.company : '', groupStatus: g ? g.status : '', prefill: p.status === '待填寫' ? { name: p.name, phone: p.phone } : null, cfg: DEFAULT_CFG };
+      return { ok: true, kind: 'person', id: p.id, name: p.name, status: p.status, note: p.note, mode: p.mode, company: g ? g.company : '', groupStatus: g ? g.status : '', prefill: (p.status === '待填寫' || p.status === '意願登記') ? { name: p.name, phone: p.phone } : null, cfg: DEFAULT_CFG, count: icount(), open: iopen() };
     }
     const g = db.g[d.token];
-    if (g) return { ok: true, kind: 'group', id: g.id, company: g.company, status: g.status, note: g.note, members: g.members.map(t => ({ name: db.p[t].name, status: db.p[t].status, token: t })), cfg: DEFAULT_CFG };
+    if (g) return { ok: true, kind: 'group', id: g.id, company: g.company, status: g.status, note: g.note, members: g.members.map(t => ({ name: db.p[t].name, status: db.p[t].status, token: t })), prefill: g.status === '意願登記' ? { company: g.company, taxId: g.taxId, contact: g.contact, phone: g.phone, planned: g.planned } : null, cfg: DEFAULT_CFG, count: icount(), open: iopen() };
     throw new Error('找不到這筆報名，請確認連結是否完整');
   }
   throw new Error('未知動作');
@@ -237,7 +256,14 @@ function render(html, after) {
   window.scrollTo(0, KEEP ? y : 0); KEEP = false; after && after();
 }
 
-function vNotice(member) {
+function countBox() {
+  const th = threshold(), w = Math.min(100, Math.round(STAT.count / th * 100));
+  return `<div class="card cnt"><div class="cnum">目前已登記 <b>${STAT.count}</b>／${th} 人</div><div class="bar big"><i style="width:${w}%"></i></div>
+<p class="muted" style="margin:0">${STAT.open ? '人數已達門檻，現在開放正式報名。' : `滿 ${th} 人即開放正式報名；人數未滿前，請先登記意願，開放後用專屬連結繼續。`}</p></div>`;
+}
+function vNotice(ctx) {
+  const member = ctx === true || ctx === 'member';
+  const label = member ? '可以配合，繼續' : STAT.open ? '可以配合，繼續報名' : '可以配合，先登記意願';
   render(`<div class="card"><h1>報名前請先閱讀</h1>
 <p>依「營造安全衛生設施標準」第11條之2，自<b>民國116年7月1日</b>起，進入營繕工程工作場所作業前，須完成<b>營造作業安全訓練</b>並取得<b>臺灣職安卡</b>。</p>
 <p>依「營造作業安全訓練實施要點」：</p>
@@ -250,10 +276,68 @@ function vNotice(member) {
 <li>繳費後不退費<small>因本單位因素停課或改期者，全額退費。</small></li>
 <li>全程錄影<small>上課期間全程錄影，並每小時拍照存證。</small></li>
 <li>全程出席<small>須本人親自出席滿6小時，遲到、早退或代課將無法參加測驗。</small></li></ol></div>
-<div class="btns"><button class="danger" id="no">無法配合</button><button class="primary" id="yes">可以配合，繼續</button></div>`, () => {
+${member ? '' : countBox()}
+<div class="btns"><button class="danger" id="no">無法配合</button><button class="primary" id="yes">${label}</button></div>`, () => {
     document.getElementById('no').onclick = vEnd;
-    document.getElementById('yes').onclick = () => member ? (S.step = 1, memberFlow()) : vMode();
+    document.getElementById('yes').onclick = () => {
+      if (member) { S.step = 1; return memberFlow(); }
+      if (!STAT.open) return vInterest();
+      if (ctx === 'resume') { S.step = 1; saveDraft(); return S.mode === 'group' ? groupFlow() : personFlow(); }
+      vMode();
+    };
   });
+}
+
+/* --- 意願登記 --- */
+function vInterest(kind = 'person', vals = {}) {
+  const v = k => esc(vals[k] || '');
+  render(`<div class="card"><h1>登記報名意願</h1>
+<p>人數滿 ${threshold()} 人才會開放正式報名。請先留下聯絡資料，開放後用專屬連結回來填寫報名資料，已填的內容會自動帶入。</p>
+${field('kind', '登記身分', `<div class="seg"><label><input type="radio" name="ik" value="person"${kind === 'person' ? ' checked' : ''}>個人</label><label><input type="radio" name="ik" value="group"${kind === 'group' ? ' checked' : ''}>團體（雇主）</label></div>`)}
+${kind === 'person' ? field('iname', '姓名', `<input id="iname" autocomplete="name" placeholder="例：王大明" value="${v('iname')}">`) +
+    field('iphone', '手機號碼', `<input id="iphone" type="tel" inputmode="numeric" maxlength="10" placeholder="例：0912345678" value="${v('iphone')}">`, '09開頭共10碼')
+  : field('ico', '公司或工班名稱', `<input id="ico" placeholder="例：○○工程行" value="${v('ico')}">`) +
+    field('itax', '統一編號', `<input id="itax" inputmode="numeric" maxlength="8" placeholder="8位數字" value="${v('itax')}">`) +
+    field('icon', '聯絡人', `<input id="icon" placeholder="例：陳先生" value="${v('icon')}">`) +
+    field('iphone', '聯絡電話', `<input id="iphone" type="tel" inputmode="numeric" placeholder="例：0912345678" value="${v('iphone')}">`) +
+    field('iplan', '預計報名人數', `<input id="iplan" type="number" inputmode="numeric" min="1" max="200" placeholder="例：8" value="${v('iplan')}">`, '學員姓名等開放報名後再填')}
+</div><div class="btns"><button class="ghost" id="back">上一步</button><button class="primary" id="next">送出登記</button></div>`, () => {
+    const read = () => { const o = {}; ['iname', 'iphone', 'ico', 'itax', 'icon', 'iplan'].forEach(k => { const e = document.getElementById(k); if (e) o[k] = e.value.trim(); }); return o; };
+    app.querySelectorAll('input[name=ik]').forEach(r => r.onchange = () => { KEEP = true; vInterest(r.value, read()); });
+    document.getElementById('back').onclick = () => vNotice(false);
+    document.getElementById('next').onclick = async () => {
+      const o = read(); let ok = true; const t = (k, m) => { setErr(k, m); if (m) ok = false; };
+      const ph = (o.iphone || '').replace(/\D/g, '');
+      if (kind === 'person') { t('iname', o.iname ? '' : '請填寫姓名'); t('iphone', validPhone(ph) ? '' : '手機號碼須為09開頭的10碼數字'); }
+      else {
+        t('ico', o.ico ? '' : '請填寫名稱'); t('itax', validTax(o.itax || '') ? '' : '統一編號不正確，請再核對');
+        t('icon', o.icon ? '' : '請填寫聯絡人'); t('iphone', /^0\d{8,9}$/.test(ph) ? '' : '請填寫正確的電話號碼');
+        const n = Number(o.iplan); t('iplan', Number.isInteger(n) && n >= 1 && n <= 200 ? '' : '請填 1～200 的整數');
+      }
+      if (!ok) return;
+      const b = document.getElementById('next'); b.disabled = true; b.textContent = '送出中…';
+      try {
+        const r = await api('registerInterest', kind === 'person' ? { kind, name: o.iname, phone: ph } : { kind, company: o.ico, taxId: o.itax, contact: o.icon, phone: ph, planned: Number(o.iplan) });
+        STAT = { count: r.count, open: r.open }; vInterestDone(r, kind);
+      } catch (e) { b.disabled = false; b.textContent = '送出登記'; alertBox('送出失敗：' + e.message); }
+    };
+  });
+}
+function vInterestDone(r, kind) {
+  const url = location.origin + location.pathname + (kind === 'group' ? '#g-' : '#t-') + r.token;
+  render(`<div class="card"><h1>已完成意願登記</h1><p>登記編號</p><p class="code">${esc(r.id)}</p>
+<p><b>您的專屬連結（請截圖或加入書籤）</b></p><div class="link">${esc(url)}</div>
+<div class="btns" style="margin-top:8px"><button class="ghost" id="cp">複製連結</button></div>
+<p style="margin-top:12px">${r.open ? '<b>人數已達門檻，現在就可以繼續報名。</b>' : `人數滿 ${threshold()} 人開放報名後，請用這個連結回來繼續填寫${kind === 'group' ? '學員名單' : '報名資料'}。`}</p>
+${r.open ? `<a class="primary" style="display:grid;place-items:center;min-height:50px;border-radius:10px;text-decoration:none;color:#fff;font-weight:700" href="${esc(url)}">繼續報名</a>` : ''}
+<p class="muted" style="margin-top:14px">${contact()}</p></div>${countBox()}`, () => copyBtn('cp', url));
+}
+function vWaiting(tok, r, kind) {
+  const url = location.origin + location.pathname + (kind === 'group' ? '#g-' : '#t-') + tok;
+  render(`<div class="card"><h1>已完成意願登記</h1>
+<dl class="info"><dt>登記編號</dt><dd>${esc(r.id)}</dd><dt>${kind === 'group' ? '單位' : '姓名'}</dt><dd>${esc(kind === 'group' ? r.company : r.name)}</dd>${kind === 'group' ? `<dt>預計人數</dt><dd>${esc(r.prefill?.planned)}</dd>` : ''}</dl>
+<p style="margin-top:12px">目前尚未開放正式報名。人數達到門檻後，打開這個連結就能繼續填寫。</p>
+<div class="link">${esc(url)}</div><button class="ghost" id="cp">複製連結</button></div>${countBox()}<p class="foot">${contact()}</p>`, () => copyBtn('cp', url));
 }
 function vEnd() {
   render(`<div class="card"><h1>無法報名</h1><p>本課程須配合「繳費後不退費、全程錄影、全程出席」，無法配合者恕無法報名。</p><p class="muted">如有疑問，請聯絡${contact()}。</p><p class="muted">您現在可以直接關閉此頁面。</p></div>`);
@@ -391,12 +475,12 @@ ${c === 'later' ? '<p class="muted">送出後會給您一個專屬連結，繳�
 function personFlow() {
   const N = 5, go = s => { S.step = s; saveDraft(); personFlow(); };
   switch (S.step) {
-    case 1: return vPrivacy(1, N, () => go(2), vMode, false);
+    case 1: return vPrivacy(1, N, () => go(2), () => S.token ? vNotice('resume') : vMode(), false);
     case 2: return vInfo(2, N, () => go(3), () => go(1), false);
     case 3: return vIds(3, N, () => go(4), () => go(2));
     case 4: return vSign(4, N, () => go(5), () => go(3), '下一步');
     case 5: return vPay(5, N, async () => {
-      const r = await api('submitIndividual', { person: { ...S.person, birth: roc(S.person) }, files: S.files, sigAt: S.sigAt, pay: { ...S.pay, time: payTime(S.pay.time) } });
+      const r = await api('submitIndividual', { token: S.token || undefined, person: { ...S.person, birth: roc(S.person) }, files: S.files, sigAt: S.sigAt, pay: { ...S.pay, time: payTime(S.pay.time) } });
       clearDraft(); vDone(r.id, r.token, S.pay.choice === 'later'); S = blank();
     }, () => go(4), CFG.課程費用);
   }
@@ -420,15 +504,16 @@ function vDone(id, token, later) {
 function groupFlow() {
   const N = 4, go = s => { S.step = s; saveDraft(); groupFlow(); };
   switch (S.step) {
-    case 1: return vPrivacy(1, N, () => go(2), vMode, true);
+    case 1: return vPrivacy(1, N, () => go(2), () => S.token ? vNotice('resume') : vMode(), true);
     case 2: return vCompany(2, N, () => go(3), () => go(1));
     case 3: return vMembers(3, N, () => go(4), () => go(2));
     case 4: {
       const fee = parseInt(String(CFG.課程費用).replace(/[^\d]/g, ''), 10), cnt = S.group.members.length;
       const amt = fee ? `${(fee * cnt).toLocaleString()} 元（${cnt} 人 × ${fee.toLocaleString()} 元）` : `${CFG.課程費用} × ${cnt} 人`;
       return vPay(4, N, async () => {
-        const r = await api('createGroup', { group: S.group, files: { pay: S.files.pay }, pay: { ...S.pay, time: payTime(S.pay.time) } });
-        clearDraft(); S = blank(); location.hash = 'g-' + r.token;
+        const r = await api('createGroup', { token: S.token || undefined, group: S.group, files: { pay: S.files.pay }, pay: { ...S.pay, time: payTime(S.pay.time) } });
+        clearDraft(); S = blank();
+        if (location.hash === '#g-' + r.token) route(); else location.hash = 'g-' + r.token;
       }, () => go(3), amt);
     }
   }
@@ -498,6 +583,20 @@ async function showToken(tok) {
   render('<div class="spin">查詢中…</div>');
   let r; try { r = await apiGet({ action: 'status', token: tok }); } catch (e) { return render(`<div class="card"><h1>查不到這筆報名</h1><p>${esc(e.message)}</p><p class="muted">${contact()}</p></div>`); }
   if (r.cfg) CFG = { ...DEFAULT_CFG, ...r.cfg };
+  if ('count' in r) STAT = { count: r.count, open: r.open };
+  if (r.status === '意願登記') {
+    const kind = r.kind === 'group' ? 'group' : 'person';
+    if (!r.open) return vWaiting(tok, r, kind);
+    loadDraft(tok); S.token = tok; S.mode = kind;
+    const pf = r.prefill || {};
+    if (kind === 'person') { if (!S.person.name) S.person.name = pf.name || ''; if (!S.person.phone) S.person.phone = pf.phone || ''; }
+    else {
+      const g = S.group;
+      if (!g.company) Object.assign(g, { company: pf.company || '', taxId: pf.taxId || '', contact: pf.contact || '', phone: pf.phone || '' });
+      if (g.members.length === 1 && !g.members[0].name) { const n = Math.min(100, Math.max(1, Number(pf.planned) || 1)); g.members = Array.from({ length: n }, () => ({ name: '', phone: '' })); }
+    }
+    return S.step ? (kind === 'group' ? groupFlow() : personFlow()) : vNotice('resume');
+  }
   if (r.kind === 'group') return vGroupStatus(tok, r);
   if (r.status === '待填寫') {
     loadDraft(tok); S.token = tok; S.mode = 'member';
@@ -577,12 +676,12 @@ async function route() {
   const h = location.hash.slice(1);
   if (/^[tg]-[A-Za-z0-9]{10,}$/.test(h)) return showToken(h.slice(2));
   S = blank(); loadDraft('');
-  if (S.mode === 'person' && S.step) return personFlow();
-  if (S.mode === 'group' && S.step) return groupFlow();
+  if (STAT.open && S.mode === 'person' && S.step) return personFlow();
+  if (STAT.open && S.mode === 'group' && S.step) return groupFlow();
   vNotice(false);
 }
 (async () => {
-  try { const r = await apiGet({ action: 'config' }); CFG = { ...DEFAULT_CFG, ...r.cfg }; } catch (e) {}
+  try { const r = await apiGet({ action: 'config' }); CFG = { ...DEFAULT_CFG, ...r.cfg }; STAT = { count: r.count || 0, open: !!r.open }; } catch (e) {}
   window.addEventListener('hashchange', route);
   route();
 })();
