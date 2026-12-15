@@ -259,7 +259,7 @@ function render(html, after) {
 function countBox() {
   const th = threshold(), w = Math.min(100, Math.round(STAT.count / th * 100));
   return `<div class="card cnt"><div class="cnum">目前已登記 <b>${STAT.count}</b>／${th} 人</div><div class="bar big"><i style="width:${w}%"></i></div>
-<p class="muted" style="margin:0">${STAT.open ? '人數已達門檻，現在開放正式報名。' : `滿 ${th} 人即開放正式報名；人數未滿前，請先登記意願，開放後用專屬連結繼續。`}</p></div>`;
+<p class="muted" style="margin:0">${STAT.open ? '現在開放正式報名。' : STAT.count >= th ? '人數已達門檻，正在安排開課。請先登記意願，開放報名時會通知您，再用專屬連結繼續。' : `滿 ${th} 人後安排開課並開放正式報名；請先登記意願，開放後用專屬連結繼續。`}</p></div>`;
 }
 function vNotice(ctx) {
   const member = ctx === true || ctx === 'member';
@@ -292,7 +292,7 @@ ${member ? '' : countBox()}
 function vInterest(kind = 'person', vals = {}) {
   const v = k => esc(vals[k] || '');
   render(`<div class="card"><h1>登記報名意願</h1>
-<p>人數滿 ${threshold()} 人才會開放正式報名。請先留下聯絡資料，開放後用專屬連結回來填寫報名資料，已填的內容會自動帶入。</p>
+<p>人數滿 ${threshold()} 人、確定開課後才會開放正式報名。請先留下聯絡資料，開放後用專屬連結回來填寫報名資料，已填的內容會自動帶入。</p>
 ${field('kind', '登記身分', `<div class="seg"><label><input type="radio" name="ik" value="person"${kind === 'person' ? ' checked' : ''}>個人</label><label><input type="radio" name="ik" value="group"${kind === 'group' ? ' checked' : ''}>團體（雇主）</label></div>`)}
 ${kind === 'person' ? field('iname', '姓名', `<input id="iname" autocomplete="name" placeholder="例：王大明" value="${v('iname')}">`) +
     field('iphone', '手機號碼', `<input id="iphone" type="tel" inputmode="numeric" maxlength="10" placeholder="例：0912345678" value="${v('iphone')}">`, '09開頭共10碼')
@@ -328,7 +328,7 @@ function vInterestDone(r, kind) {
   render(`<div class="card"><h1>已完成意願登記</h1><p>登記編號</p><p class="code">${esc(r.id)}</p>
 <p><b>您的專屬連結（請截圖或加入書籤）</b></p><div class="link">${esc(url)}</div>
 <div class="btns" style="margin-top:8px"><button class="ghost" id="cp">複製連結</button></div>
-<p style="margin-top:12px">${r.open ? '<b>人數已達門檻，現在就可以繼續報名。</b>' : `人數滿 ${threshold()} 人開放報名後，請用這個連結回來繼續填寫${kind === 'group' ? '學員名單' : '報名資料'}。`}</p>
+<p style="margin-top:12px">${r.open ? '<b>現在已開放報名，可以直接繼續。</b>' : `開放報名時會通知您，請用這個連結回來繼續填寫${kind === 'group' ? '學員名單' : '報名資料'}。`}</p>
 ${r.open ? `<a class="primary" style="display:grid;place-items:center;min-height:50px;border-radius:10px;text-decoration:none;color:#fff;font-weight:700" href="${esc(url)}">繼續報名</a>` : ''}
 <p class="muted" style="margin-top:14px">${contact()}</p></div>${countBox()}`, () => copyBtn('cp', url));
 }
@@ -336,7 +336,7 @@ function vWaiting(tok, r, kind) {
   const url = location.origin + location.pathname + (kind === 'group' ? '#g-' : '#t-') + tok;
   render(`<div class="card"><h1>已完成意願登記</h1>
 <dl class="info"><dt>登記編號</dt><dd>${esc(r.id)}</dd><dt>${kind === 'group' ? '單位' : '姓名'}</dt><dd>${esc(kind === 'group' ? r.company : r.name)}</dd>${kind === 'group' ? `<dt>預計人數</dt><dd>${esc(r.prefill?.planned)}</dd>` : ''}</dl>
-<p style="margin-top:12px">目前尚未開放正式報名。人數達到門檻後，打開這個連結就能繼續填寫。</p>
+<p style="margin-top:12px">目前尚未開放正式報名。開放後會通知您，打開這個連結就能繼續填寫。</p>
 <div class="link">${esc(url)}</div><button class="ghost" id="cp">複製連結</button></div>${countBox()}<p class="foot">${contact()}</p>`, () => copyBtn('cp', url));
 }
 function vEnd() {

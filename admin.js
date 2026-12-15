@@ -55,7 +55,7 @@ function demoApi(action, d) {
   if (action === 'adminLogin') return { ok: true };
   if (action === 'adminList') {
     const n = db.people.filter(p => p.意願登記時間 && p.報名方式 === '個人').length + db.groups.filter(g => g.意願登記時間).reduce((a, g) => a + (+g.預計人數 || 0), 0);
-    return JSON.parse(JSON.stringify({ ok: true, ...db, count: n, open: db.cfg.開放報名 === '是' || n >= (+db.cfg.開班門檻 || 60) }));
+    return JSON.parse(JSON.stringify({ ok: true, ...db, count: n, open: db.cfg.開放報名 === '是' || (db.cfg.開放報名 === '自動' && n >= (+db.cfg.開班門檻 || 60)) }));
   }
   if (action === 'adminFile') return { ok: true, data: d.id === 's' ? demoSig() : d.id === 'p' ? demoImg('轉帳截圖', 600, 900, false) : demoImg(d.id === 'f' ? '證件正面' : '證件反面') };
   if (action === 'adminSetStatus') {
@@ -134,7 +134,7 @@ function vPeople() {
   const allSel = list.length && list.every(x => sel.has(x.p.報名編號));
   const ip = D.people.filter(p => p.意願登記時間 && p.報名方式 === '個人'), ig = D.groups.filter(g => g.意願登記時間);
   const th = Number(D.cfg.開班門檻) || 60, igN = ig.reduce((a, g) => a + (Number(g.預計人數) || 0), 0);
-  shell(`<div class="card sum"><div><div class="big">意願登記 <b>${D.count ?? ip.length + igN}</b>／${th} 人　<span class="tag ${D.open ? 'ok' : 'wait'}">${D.open ? '已開放正式報名' : '尚未開放'}</span></div>
+  shell(`<div class="card sum"><div><div class="big">意願登記 <b>${D.count ?? ip.length + igN}</b>／${th} 人　<span class="tag ${D.open ? 'ok' : 'wait'}">${D.open ? '已開放正式報名' : (D.count >= th ? '已達門檻，等你開放' : '尚未開放')}</span></div>
 <div style="color:var(--sub);font-size:14px">個人 ${ip.length} 人、團體 ${ig.length} 團共 ${igN} 人</div></div>
 <div class="r"><button id="xall">匯出 Excel（學員名冊＋意願登記）</button><button id="notify">複製通知清單</button></div></div>
 <div class="stats">${Object.keys(FILTERS).map(k => `<button data-f="${k}" class="${filter === k ? 'on' : ''}">${k}<b>${count(k)}</b></button>`).join('')}</div>
@@ -242,9 +242,9 @@ ${g.狀態 === '意願登記' ? `<div class="note">意願登記階段，預計 $
 
 /* ---------- 課程設定 ---------- */
 function vCfg() {
-  shell(`<div class="card"><h1>課程設定</h1><p style="color:var(--sub);margin-top:0">這裡的內容會顯示在報名網頁、同意書與 A4 上。課程日期請寫「115/12/24」格式，系統才能判斷年齡與居留證期限。登記人數一達到開班門檻，「開放報名」會自動變成「已開放」。</p>
+  shell(`<div class="card"><h1>課程設定</h1><p style="color:var(--sub);margin-top:0">這裡的內容會顯示在報名網頁、同意書與 A4 上。課程日期請寫「115/12/24」格式，系統才能判斷年齡與居留證期限。「開放報名」選手動時，人數到門檻也不會自動開放，要你改成「已開放」才會開放；選自動則登記滿門檻就自動開放。</p>
 <form id="cf"><div class="cfg">${CFG_KEYS.map(k => k === '開放報名'
-    ? `<label><span>開放報名</span><select name="開放報名"><option value="否"${D.cfg[k] !== '是' ? ' selected' : ''}>自動（登記滿門檻人數才開放）</option><option value="是"${D.cfg[k] === '是' ? ' selected' : ''}>已開放（立即開放正式報名）</option></select></label>`
+    ? `<label><span>開放報名</span><select name="開放報名"><option value="否"${D.cfg[k] !== '是' && D.cfg[k] !== '自動' ? ' selected' : ''}>手動（等我開放）</option><option value="自動"${D.cfg[k] === '自動' ? ' selected' : ''}>自動（登記滿門檻就開放）</option><option value="是"${D.cfg[k] === '是' ? ' selected' : ''}>已開放（立即開放正式報名）</option></select></label>`
     : `<label><span>${k}${k === '開班門檻' ? '（人）' : ''}</span><input name="${k}" value="${esc(D.cfg[k])}"${k === '開班門檻' ? ' inputmode="numeric"' : ''}></label>`).join('')}</div>
 <button class="pri" style="margin-top:16px;min-height:46px;padding:0 28px">儲存設定</button></form></div>`);
   document.getElementById('cf').onsubmit = async e => {

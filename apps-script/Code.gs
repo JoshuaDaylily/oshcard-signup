@@ -193,8 +193,10 @@ function interestCount_() {
   rows_(SH.groups, G_COLS).forEach(r => { if (r['意願登記時間']) n += Number(r['預計人數']) || 0; });
   return n;
 }
+// 開放報名：「是」立即開放；「自動」登記滿門檻自動開放；其他（否）等承辦人手動開放
 function isOpen_(c) {
-  return c['開放報名'] === '是' || interestCount_() >= (Number(c['開班門檻']) || 60);
+  if (c['開放報名'] === '是') return true;
+  return c['開放報名'] === '自動' && interestCount_() >= (Number(c['開班門檻']) || 60);
 }
 function setCfg_(k, v) {
   const sh = sheet_(SH.cfg), vals = sh.getDataRange().getValues();
@@ -221,7 +223,7 @@ function registerInterest_(d) {
     append_(SH.groups, G_COLS, { '團報編號': id, 'token': token, '建立時間': t, '公司名稱': company, '統一編號': tax, '聯絡人': contact, '聯絡電話': phone, '人數': String(n), '狀態': '意願登記', '更新時間': t, '預計人數': String(n), '意願登記時間': t });
   } else throw new Error('請選擇個人或團體');
   const c = cfg_(), count = interestCount_(), open = isOpen_(c);
-  if (open && c['開放報名'] !== '是') setCfg_('開放報名', '是');
+  if (open && c['開放報名'] === '自動') setCfg_('開放報名', '是');
   return { ok: true, id: id, token: token, count: count, open: open };
 }
 
