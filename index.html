@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>職安卡課程報名</title>
+<style>
+:root{--ink:#16191d;--sub:#4a5058;--line:#d9dde2;--bg:#f4f5f6;--card:#fff;--brand:#16191d;--accent:#f2b705;--red:#c4221b;--ok:#1d7a3e;--r:12px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+header{background:var(--brand);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) max(5vw,16px) 14px;border-bottom:5px solid var(--accent)}
+header b{display:block;font-size:19px;letter-spacing:.5px}
+header span{font-size:13px;opacity:.8}
+main{max-width:640px;margin:0 auto;padding:18px max(4vw,16px) calc(40px + env(safe-area-inset-bottom,0px))}
+.demo{background:#fff4cc;border:1px solid #e7c95a;color:#5c4700;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 18px;margin-bottom:14px}
+h1{font-size:23px;line-height:1.3;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 10px}
+.step{font-size:13px;color:var(--sub);margin-bottom:4px}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-bottom:16px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+p{margin:0 0 10px}
+.muted{color:var(--sub);font-size:14px}
+ol,ul{margin:0 0 10px;padding-left:22px}
+li{margin-bottom:6px}
+.warn{border:2px solid var(--red);border-radius:var(--r);padding:14px 16px;background:#fff6f5;margin:14px 0}
+.warn h2{color:var(--red)}
+.warn li{color:var(--red);font-weight:700;font-size:17px}
+.warn li small{display:block;color:var(--ink);font-weight:400;font-size:14px}
+.info{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px;margin:0}
+.info dt{color:var(--sub)}
+.info dd{margin:0;font-weight:600}
+.f{display:block;margin-bottom:14px}
+.f .lb{display:block;font-weight:600;margin-bottom:5px}
+.f .lb em{color:var(--red);font-style:normal;margin-left:2px}
+input,select{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid #b9bfc6;border-radius:8px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:3px solid #ffd54a;border-color:var(--ink)}
+input[readonly]{background:#eef0f2;color:var(--sub)}
+.bad input,.bad select{border-color:var(--red)}
+.err{display:block;color:var(--red);font-size:14px;margin-top:4px}
+.hint{display:block;color:var(--sub);font-size:13px;margin-top:4px}
+.row3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1.5px solid #b9bfc6;border-radius:8px;background:#fff;font-weight:600;cursor:pointer;padding:6px}
+.seg input{width:auto}
+.seg label:has(input:checked){border-color:var(--ink);background:#fff8dc;outline:2px solid var(--accent)}
+.btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;font-size:17px;min-height:50px;padding:10px 18px;border-radius:10px;border:0;cursor:pointer}
+.primary{background:var(--ink);color:#fff;flex:1}
+.ghost{background:#fff;color:var(--ink);border:1.5px solid #b9bfc6}
+.danger{background:#fff;color:var(--red);border:1.5px solid var(--red)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5}
+.choice{display:grid;gap:10px}
+.choice button{text-align:left;background:#fff;border:1.5px solid #b9bfc6;color:var(--ink);padding:16px}
+.choice button small{display:block;font-weight:400;font-size:14px;color:var(--sub)}
+.up{border:2px dashed #aab1b9;border-radius:10px;background:#fafbfc;padding:12px;text-align:center;margin-bottom:12px}
+.up img{display:block;width:100%;border-radius:6px;margin-bottom:8px}
+.up .ph{aspect-ratio:85.6/54;display:grid;place-items:center;color:var(--sub);font-size:14px;background:repeating-linear-gradient(-30deg,#f0f2f4 0 12px,#e8ebee 12px 24px);border-radius:6px;margin-bottom:8px}
+.up label{display:inline-block;font-weight:700;background:var(--ink);color:#fff;border-radius:8px;padding:10px 18px;cursor:pointer}
+.up input{display:none}
+.sigbox{border:1.5px solid #b9bfc6;border-radius:10px;min-height:130px;display:grid;place-items:center;background:#fff;cursor:pointer;width:100%;font-weight:600;color:var(--sub)}
+.sigbox img{max-height:120px;max-width:90%}
+.consent{font-size:14px;line-height:1.6;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:12px;background:#fafbfc}
+.consent ol{padding-left:20px}
+.cert{border:3px solid var(--ok);border-radius:14px;padding:18px;background:#f3fbf5}
+.cert h2{color:var(--ok);font-size:22px}
+.code{font:700 28px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:3px}
+.link{word-break:break-all;background:#f0f2f4;border-radius:8px;padding:10px;font-size:14px;margin:8px 0}
+.mem{display:grid;grid-template-columns:1fr 1.2fr auto;gap:8px;align-items:end;margin-bottom:10px}
+.mem button{min-height:46px;padding:6px 12px;font-size:15px}
+.list{border-top:1px solid var(--line)}
+.list>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tag{font-size:13px;font-weight:700;border-radius:20px;padding:2px 10px;white-space:nowrap;background:#eef0f2}
+.tag.ok{background:#e1f3e7;color:var(--ok)}.tag.no{background:#fde8e6;color:var(--red)}.tag.wait{background:#fff3cc;color:#7a5b00}
+.sigpad{position:fixed;inset:0;background:#fff;z-index:50;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+.sigpad .top{padding:10px 16px;border-bottom:1px solid var(--line)}
+.sigpad .top span{display:block;font-size:13px;color:var(--sub)}
+.sigpad canvas{flex:1;touch-action:none;background:#fff;width:100%;background-image:linear-gradient(transparent calc(70% - 1px),#cfd4da calc(70% - 1px),#cfd4da 70%,transparent 70%)}
+.sigpad .bot{display:flex;gap:10px;padding:10px 16px}
+.sigpad .bot button{flex:1}
+.spin{display:grid;place-items:center;padding:40px 0;color:var(--sub)}
+.foot{text-align:center;font-size:13px;color:var(--sub);margin-top:24px}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
+</style>
+</head>
+<body>
+<header><b>職安卡課程報名</b><span>營造作業安全訓練（臺灣職安卡）</span></header>
+<main id="app"><div class="spin">載入中…</div></main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
