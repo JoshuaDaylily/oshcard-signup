@@ -27,9 +27,9 @@ function setup() {
   let c = ss.getSheetByName(SH.cfg);
   if (!c) {
     c = ss.insertSheet(SH.cfg);
+    c.getRange('B:B').setNumberFormat('@');
     c.getRange(1, 1, CFG_DEFAULTS.length + 1, 2).setValues([['項目', '內容']].concat(CFG_DEFAULTS));
     c.getRange('A1:B1').setFontWeight('bold'); c.setColumnWidth(1, 140); c.setColumnWidth(2, 320);
-    c.getRange('B:B').setNumberFormat('@');
   }
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('FOLDER_ID')) {

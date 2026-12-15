@@ -1,5 +1,4 @@
-// 部署 Google Apps Script 後，把「網頁應用程式網址」貼在下面引號裡。
-// 留空時為示範模式：資料只存在這支手機，不會送出。
+// Google Apps Script 網頁應用程式網址。留空時為示範模式。
 window.OSH_CONFIG = {
-  API_URL: ''
+  API_URL: 'https://script.google.com/macros/s/AKfycbw7VE0sCyPOR5USYmopKXdHOfwevgd-cdi0JbLV9doQStShPk8xAldNYLV0zaX7SClF/exec'
 };
